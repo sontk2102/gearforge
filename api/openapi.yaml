@@ -1,0 +1,104 @@
+openapi: 3.0.3
+info:
+  title: GearForge API
+  version: 1.0.0
+  description: >
+    Shop gaming gear. Tiền nguyên VNĐ. Lỗi dạng {error:{code,message}}.
+    Checkout bắt buộc Idempotency-Key. Thanh toán giả lập.
+    Chi tiết endpoint và vai trò: docs/API.md, luật nghiệp vụ: docs/SPEC-V2.md.
+servers:
+  - url: /api/v1
+paths:
+  /health:
+    get:
+      summary: Kiểm tra API sống
+      responses: { "200": { description: OK } }
+  /health/db:
+    get:
+      summary: Kiểm tra database
+      responses: { "200": { description: OK } }
+  /auth/register:
+    post:
+      summary: Đăng ký
+      responses: { "201": { description: JWT + user } }
+  /auth/login:
+    post:
+      summary: Đăng nhập
+      responses: { "200": { description: JWT + user + roles } }
+  /auth/me:
+    get:
+      summary: Tài khoản hiện tại
+      security: [{ bearerAuth: [] }]
+      responses: { "200": { description: OK } }
+  /categories:
+    get:
+      summary: Danh mục
+      responses: { "200": { description: OK } }
+  /products:
+    get:
+      summary: Tìm kiếm/lọc/sắp xếp sản phẩm
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: category, in: query, schema: { type: string } }
+        - { name: brand, in: query, schema: { type: string } }
+        - { name: min_price, in: query, schema: { type: integer } }
+        - { name: max_price, in: query, schema: { type: integer } }
+        - { name: in_stock, in: query, schema: { type: boolean } }
+        - { name: sort, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer } }
+        - { name: page_size, in: query, schema: { type: integer } }
+      responses: { "200": { description: items + total + facets } }
+  /products/{slug}:
+    get:
+      summary: Chi tiết sản phẩm
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses: { "200": { description: OK } }
+  /search/suggest:
+    get:
+      summary: Gợi ý tìm kiếm trực tiếp
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string } }
+      responses: { "200": { description: OK } }
+  /compare:
+    get:
+      summary: So sánh 2-3 sản phẩm
+      parameters:
+        - { name: ids, in: query, required: true, schema: { type: string } }
+      responses: { "200": { description: OK } }
+  /setup-builder/recommend:
+    post:
+      summary: Gợi ý Build Your Setup
+      responses: { "200": { description: Combo kèm lý do và thay thế } }
+  /cart/items:
+    get:
+      summary: Giỏ hàng hiện tại
+      responses: { "200": { description: OK } }
+    post:
+      summary: Thêm vào giỏ
+      responses: { "200": { description: OK } }
+  /flash-sales/current:
+    get:
+      summary: Flash sale đang diễn ra theo giờ server
+      responses: { "200": { description: OK } }
+  /checkout:
+    post:
+      summary: Đặt hàng (idempotent, thanh toán giả lập)
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
+      responses: { "201": { description: Đơn đã tạo } }
+  /orders/lookup:
+    post:
+      summary: Tra cứu đơn bằng mã + điện thoại
+      responses: { "200": { description: OK } }
+  /admin/dashboard:
+    get:
+      summary: Bàn điều phối admin
+      security: [{ bearerAuth: [] }]
+      responses: { "200": { description: KPI + hàng đợi việc cần xử lý } }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
